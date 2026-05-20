@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ İletken & Yalıtkan Madde Testi</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e1a; --panel:#111827; --card:#1a2235;
+  --accent:#00e5ff; --yellow:#ffd600; --green:#00e676;
+  --red:#ff1744; --purple:#bb86fc; --border:#2a3a55;
+  --text:#e0e8ff; --muted:#6b7fa3;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(10,14,26,0.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:60px;flex-wrap:wrap;gap:6px;}
+.nav-logo{font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;color:var(--accent);text-shadow:0 0 20px var(--accent);}
+.nav-links{display:flex;gap:6px;flex-wrap:wrap;}
+.nav-btn{background:transparent;border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:20px;cursor:pointer;font-family:'Nunito',sans-serif;font-size:0.82rem;font-weight:700;transition:all 0.2s;}
+.nav-btn:hover,.nav-btn.active{background:var(--accent);color:#000;border-color:var(--accent);box-shadow:0 0 16px var(--accent);}
+
+.page{display:none;position:relative;z-index:1;min-height:calc(100vh - 60px);padding:24px 16px 140px;}
+.page.active{display:block;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.hero{text-align:center;padding:28px 0 20px;}
+.hero h1{font-family:'Orbitron',monospace;font-size:clamp(1.3rem,3.5vw,2.4rem);font-weight:900;background:linear-gradient(90deg,var(--accent),var(--purple),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;}
+.hero p{color:var(--muted);font-size:0.92rem;max-width:480px;margin:0 auto;}
+
+/* DEVRE */
+.circuit-svg-wrap{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;max-width:860px;margin:0 auto 20px;text-align:center;}
+.bulb-glow{transition:all 0.5s;}
+.bulb-on{fill:#ffd600;filter:drop-shadow(0 0 18px #ffd600) drop-shadow(0 0 40px #ff9800);}
+.bulb-off{fill:#2a3a55;filter:none;}
+.wire-on{stroke:#00e5ff !important;filter:drop-shadow(0 0 6px #00e5ff);stroke-dasharray:8,4;animation:currentFlow 0.4s linear infinite;}
+.wire-off{stroke:#2a3a55 !important;filter:none;animation:none;stroke-dasharray:8,4;}
+@keyframes currentFlow{0%{stroke-dashoffset:20;}100%{stroke-dashoffset:0;}}
+
+.circuit-wrapper{max-width:860px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:650px){.circuit-wrapper{grid-template-columns:1fr;}}
+
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;}
+.panel-title{font-family:'Orbitron',monospace;font-size:0.8rem;letter-spacing:2px;color:var(--accent);margin-bottom:14px;text-transform:uppercase;}
+
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;}
+.item-card{background:var(--panel);border:2px solid var(--border);border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;transition:all 0.18s;user-select:none;position:relative;-webkit-tap-highlight-color:transparent;}
+.item-card:active{transform:scale(0.93);}
+.item-card.selected{border-color:var(--yellow)!important;box-shadow:0 0 18px rgba(255,214,0,0.5);transform:scale(1.06);}
+.item-emoji{font-size:1.8rem;display:block;margin-bottom:5px;}
+.item-name{font-size:0.75rem;font-weight:700;color:var(--text);}
+
+.drop-zone{border:2px dashed var(--muted);border-radius:14px;min-height:90px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-size:0.83rem;color:var(--muted);background:var(--panel);transition:all 0.3s;position:relative;}
+.drop-zone.drag-over{border-color:var(--accent);background:rgba(0,229,255,0.06);box-shadow:0 0 24px rgba(0,229,255,0.2);}
+.drop-zone.has-item{border-style:solid;}
+.dropped-item{font-size:2.2rem;}
+
+.result-box{border-radius:14px;padding:14px 18px;text-align:center;font-size:0.95rem;font-weight:800;margin-top:14px;transition:all 0.4s;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;}
+.result-conductor{background:rgba(0,230,118,0.15);border:1.5px solid var(--green);color:var(--green);}
+.result-insulator{background:rgba(255,23,68,0.12);border:1.5px solid var(--red);color:var(--red);}
+.result-empty{background:var(--panel);border:1.5px solid var(--border);color:var(--muted);}
+
+.score-bar{display:flex;gap:12px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+.score-chip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:7px 16px;font-size:0.85rem;font-weight:700;}
+.score-chip span{color:var(--accent);font-family:'Orbitron',monospace;}
+
+.btn{background:linear-gradient(135deg,var(--accent),#0097a7);color:#000;border:none;border-radius:12px;padding:10px 24px;font-size:0.92rem;font-weight:800;cursor:pointer;transition:all 0.2s;font-family:'Nunito',sans-serif;-webkit-tap-highlight-color:transparent;}
+.btn:active{transform:scale(0.96);}
+.btn-red{background:linear-gradient(135deg,var(--red),#b71c1c);color:#fff;}
+.btn-purple{background:linear-gradient(135deg,var(--purple),#6200ea);color:#fff;}
+
+/* SIVILAR */
+.liquid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;max-width:860px;margin:0 auto;}
+.liquid-card{background:var(--card);border:2px solid var(--border);border-radius:16px;padding:18px 10px;text-align:center;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;}
+.liquid-card:active{transform:scale(0.93);}
+.liquid-card.selected{border-color:var(--purple)!important;box-shadow:0 0 18px rgba(187,134,252,0.5);transform:scale(1.05);}
+.liquid-emoji{font-size:2rem;display:block;margin-bottom:6px;}
+.liquid-name{font-size:0.82rem;font-weight:700;}
+.liquid-ph{font-size:0.7rem;color:var(--muted);margin-top:3px;}
+
+/* BİLGİ */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;max-width:860px;margin:0 auto;}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;}
+.info-card h3{font-family:'Orbitron',monospace;font-size:0.85rem;color:var(--accent);margin-bottom:10px;}
+.info-card p{font-size:0.85rem;line-height:1.7;color:#a0b0cc;}
+.info-card ul{list-style:none;margin-top:8px;}
+.info-card ul li{padding:3px 0;font-size:0.82rem;color:#a0b0cc;}
+.info-card ul li::before{content:"▸ ";color:var(--accent);}
+
+/* QUIZ - DÜZELTİLDİ */
+.quiz-wrap{max-width:620px;margin:0 auto;}
+.quiz-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:28px 24px;}
+.quiz-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.quiz-num{font-family:'Orbitron',monospace;font-size:0.75rem;color:var(--muted);}
+.quiz-streak{font-size:0.82rem;font-weight:700;color:var(--yellow);}
+.quiz-q{font-size:1.1rem;font-weight:800;margin-bottom:22px;line-height:1.5;color:var(--text);}
+.quiz-options{display:flex;flex-direction:column;gap:12px;}
+.quiz-opt{
+  background:var(--panel);border:2px solid var(--border);
+  border-radius:14px;padding:16px 18px;cursor:pointer;
+  font-weight:700;font-size:0.95rem;text-align:left;
+  color:var(--text);font-family:'Nunito',sans-serif;
+  transition:all 0.18s;width:100%;-webkit-tap-highlight-color:transparent;
+}
+.quiz-opt:hover{border-color:var(--accent);background:rgba(0,229,255,0.07);}
+.quiz-opt:active{transform:scale(0.97);}
+.quiz-opt.correct{border-color:var(--green)!important;background:rgba(0,230,118,0.13)!important;color:var(--green)!important;}
+.quiz-opt.wrong{border-color:var(--red)!important;background:rgba(255,23,68,0.1)!important;color:var(--red)!important;}
+.quiz-opt.disabled{pointer-events:none;}
+.quiz-explanation{margin-top:16px;background:rgba(0,229,255,0.07);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:0.85rem;color:#a0b0cc;line-height:1.6;display:none;}
+.quiz-explanation.show{display:block;}
+.quiz-score-bar{display:flex;gap:10px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+.quiz-score-chip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 14px;font-size:0.82rem;font-weight:700;}
+.progress-bar{height:6px;background:var(--border);border-radius:3px;margin-bottom:20px;overflow:hidden;max-width:620px;margin-left:auto;margin-right:auto;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:3px;transition:width 0.4s;}
+
+/* AYARLAR */
+.settings-panel{max-width:480px;margin:0 auto;}
+.setting-row{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.setting-label{font-weight:700;font-size:0.92rem;}
+.setting-sub{font-size:0.78rem;color:var(--muted);margin-top:3px;}
+.toggle{width:50px;height:26px;background:var(--border);border-radius:13px;position:relative;cursor:pointer;transition:background 0.3s;border:none;flex-shrink:0;}
+.toggle.on{background:var(--green);}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;background:white;border-radius:50%;top:3px;left:3px;transition:left 0.3s;}
+.toggle.on::after{left:27px;}
+.volume-slider{width:110px;accent-color:var(--accent);}
+
+/* MÜZİK BAR */
+#music-bar{position:fixed;bottom:0;left:0;right:0;z-index:99;background:rgba(10,14,26,0.97);border-top:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;gap:12px;}
+#music-bar .song-info{flex:1;min-width:0;}
+.song-title{font-size:0.85rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.song-sub{font-size:0.72rem;color:var(--muted);}
+.music-btn{background:transparent;border:1px solid var(--border);color:var(--text);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:0.9rem;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+.music-btn:active{background:var(--accent);color:#000;border-color:var(--accent);}
+.music-progress{flex:1;max-width:160px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;display:none;}
+@media(min-width:500px){.music-progress{display:block;}}
+.music-fill{height:100%;background:var(--accent);width:0%;transition:width 0.1s;}
+
+.footer-credit{position:fixed;bottom:52px;width:100%;text-align:center;font-size:0.68rem;color:var(--muted);letter-spacing:1px;pointer-events:none;z-index:90;}
+
+.section-title{font-family:'Orbitron',monospace;font-size:0.9rem;letter-spacing:2px;color:var(--purple);margin:24px 0 14px;text-align:center;text-transform:uppercase;}
+
+/* TOUCH DRAG CLONE */
+#touch-clone{position:fixed;z-index:9999;pointer-events:none;border-radius:14px;background:var(--card);border:2px solid var(--accent);box-shadow:0 0 30px rgba(0,229,255,0.6);opacity:0.88;transition:none;padding:12px 8px;text-align:center;width:110px;}
+
+/* ROZET */
+.badge-popup{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--yellow),#ff9800);color:#000;font-weight:800;font-size:1rem;padding:14px 28px;border-radius:20px;z-index:999;box-shadow:0 8px 32px rgba(255,214,0,0.5);animation:badgePop 2.5s ease forwards;}
+@keyframes badgePop{0%{opacity:0;transform:translateX(-50%) translateY(-20px);}15%{opacity:1;transform:translateX(-50%) translateY(0);}75%{opacity:1;}100%{opacity:0;transform:translateX(-50%) translateY(-10px);}}
+
+/* KARŞILAŞTIRMA TABLOSU */
+.compare-table{width:100%;max-width:700px;margin:0 auto;border-collapse:collapse;border-radius:14px;overflow:hidden;}
+.compare-table th{background:var(--accent);color:#000;padding:12px 16px;font-size:0.85rem;text-align:left;}
+.compare-table td{padding:11px 16px;font-size:0.83rem;border-bottom:1px solid var(--border);}
+.compare-table tr:nth-child(even) td{background:rgba(255,255,255,0.03);}
+.compare-table tr:last-child td{border-bottom:none;}
+.tag-i{color:var(--green);font-weight:800;}
+.tag-y{color:var(--red);font-weight:800;}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+
+<nav>
+  <div class="nav-logo">⚡ ELEKTRİK LAB</div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="goPage('devre',this)">🔌 Devre</button>
+    <button class="nav-btn" onclick="goPage('sivilar',this)">💧 Sıvılar</button>
+    <button class="nav-btn" onclick="goPage('bilgi',this)">📚 Bilgi</button>
+    <button class="nav-btn" onclick="goPage('quiz',this)">🧠 Quiz</button>
+    <button class="nav-btn" onclick="goPage('tablo',this)">📊 Tablo</button>
+    <button class="nav-btn" onclick="goPage('ayarlar',this)">⚙️ Ayarlar</button>
+  </div>
+</nav>
+
+<!-- DEVRE SAYFASI -->
+<div id="page-devre" class="page active">
+  <div class="hero">
+    <h1>⚡ İletken & Yalıtkan Testi</h1>
+    <p>Malzemeye dokun → ampulün yandığını gör!</p>
+  </div>
+
+  <div class="circuit-svg-wrap">
+    <svg id="circuit-svg" viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;">
+      <path id="wire1" class="wire-off" d="M60 105 L200 105" stroke="#2a3a55" stroke-width="4" fill="none"/>
+      <path id="wire2" class="wire-off" d="M500 105 L640 105" stroke="#2a3a55" stroke-width="4" fill="none"/>
+      <path id="wire3" class="wire-off" d="M640 105 L640 45 L60 45 L60 105" stroke="#2a3a55" stroke-width="4" fill="none"/>
+      <!-- PİL -->
+      <rect x="18" y="80" width="44" height="52" rx="8" fill="#1a2235" stroke="#ffd600" stroke-width="2"/>
+      <text x="40" y="103" text-anchor="middle" font-size="11" fill="#ffd600" font-family="Nunito">🔋</text>
+      <text x="40" y="118" text-anchor="middle" font-size="8" fill="#ffd600" font-family="Nunito">9V</text>
+      <!-- UÇLAR -->
+      <circle cx="200" cy="105" r="11" fill="#d84315" stroke="#ff7043" stroke-width="2"/>
+      <text x="200" y="109" text-anchor="middle" font-size="9" fill="white" font-family="Nunito" font-weight="bold">A</text>
+      <circle cx="500" cy="105" r="11" fill="#1565c0" stroke="#42a5f5" stroke-width="2"/>
+      <text x="500" y="109" text-anchor="middle" font-size="9" fill="white" font-family="Nunito" font-weight="bold">B</text>
+      <!-- TEST ALANI -->
+      <rect x="220" y="76" width="262" height="58" rx="14" fill="#111827" stroke="#2a3a55" stroke-width="1.5" stroke-dasharray="6,4"/>
+      <text id="circuit-item-text" x="351" y="111" text-anchor="middle" font-size="12" fill="#6b7fa3" font-family="Nunito">Malzeme seç →</text>
+      <!-- AMPUL -->
+      <ellipse cx="590" cy="45" rx="24" ry="24" id="bulb-glass" class="bulb-glow bulb-off"/>
+      <path d="M578 64 L578 76 L602 76 L602 64" fill="#1a2235" stroke="#2a3a55" stroke-width="1.5"/>
+      <line x1="583" y1="76" x2="583" y2="84" stroke="#aaa" stroke-width="2"/>
+      <line x1="597" y1="76" x2="597" y2="84" stroke="#aaa" stroke-width="2"/>
+      <text x="590" y="49" text-anchor="middle" font-size="18" id="bulb-emoji">💡</text>
+      <text x="590" y="98" text-anchor="middle" font-size="9" fill="#6b7fa3" font-family="Nunito">Ampul</text>
+    </svg>
+    <div id="circuit-result" class="result-box result-empty">Bir malzeme seç...</div>
+  </div>
+
+  <div class="score-bar">
+    <div class="score-chip">✅ İletken: <span id="score-correct">0</span></div>
+    <div class="score-chip">❌ Yalıtkan: <span id="score-wrong">0</span></div>
+    <div class="score-chip">🔬 Toplam: <span id="score-total">0</span></div>
+  </div>
+
+  <div class="circuit-wrapper">
+    <div class="panel">
+      <div class="panel-title">🧪 Malzemeler — Dokun!</div>
+      <div class="items-grid" id="items-grid"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">🔌 Test Sonucu</div>
+      <div class="drop-zone" id="drop-zone-solid">
+        <div id="dropped-solid-emoji" class="dropped-item" style="display:none;"></div>
+        <div id="dropped-solid-name" style="font-weight:700;display:none;"></div>
+        <span id="drop-hint-solid" style="text-align:center;">👈 Soldaki listeden<br>bir malzemeye dokun</span>
+      </div>
+      <button class="btn btn-red" style="width:100%;margin-top:14px;" onclick="resetTest()">🗑️ Sıfırla</button>
+      <div style="margin-top:14px;padding:12px;background:var(--panel);border-radius:12px;font-size:0.8rem;color:var(--muted);">
+        <b style="color:var(--text);">💡 Nasıl çalışır?</b><br>
+        İletken → elektron serbest hareket eder → ampul yanar 🔆<br>
+        Yalıtkan → elektron geçemez → ampul sönük kalır 🌑
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SIVILAR SAYFASI -->
+<div id="page-sivilar" class="page">
+  <div class="hero">
+    <h1>💧 Sıvı İletkenlik Testi</h1>
+    <p>Sıvıya dokun, iletip iletmediğini gör!</p>
+  </div>
+  <div class="score-bar">
+    <div class="score-chip">✅ İletken: <span id="liq-correct">0</span></div>
+    <div class="score-chip">❌ Yalıtkan: <span id="liq-wrong">0</span></div>
+  </div>
+  <div class="circuit-svg-wrap">
+    <svg viewBox="0 0 700 195" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;">
+      <path id="liq-wire1" class="wire-off" d="M60 98 L190 98" stroke="#2a3a55" stroke-width="4" fill="none"/>
+      <path id="liq-wire2" class="wire-off" d="M510 98 L640 98" stroke="#2a3a55" stroke-width="4" fill="none"/>
+      <path id="liq-wire3" class="wire-off" d="M640 98 L640 38 L60 38 L60 98" stroke="#2a3a55" stroke-width="4" fill="none"/>
+      <rect x="18" y="73" width="44" height="52" rx="8" fill="#1a2235" stroke="#ffd600" stroke-width="2"/>
+      <text x="40" y="96" text-anchor="middle" font-size="11" fill="#ffd600">🔋</text>
+      <text x="40" y="110" text-anchor="middle" font-size="8" fill="#ffd600">9V</text>
+      <path d="M208 62 L198 158 L502 158 L492 62 Z" fill="rgba(0,229,255,0.04)" stroke="#2a3a55" stroke-width="2"/>
+      <line x1="238" y1="72" x2="238" y2="148" stroke="#ff7043" stroke-width="3"/>
+      <circle cx="238" cy="72" r="8" fill="#d84315"/>
+      <text x="238" y="76" text-anchor="middle" font-size="8" fill="white" font-weight="bold">+</text>
+      <line x1="462" y1="72" x2="462" y2="148" stroke="#42a5f5" stroke-width="3"/>
+      <circle cx="462" cy="72" r="8" fill="#1565c0"/>
+      <text x="462" y="76" text-anchor="middle" font-size="8" fill="white" font-weight="bold">−</text>
+      <text id="liq-circuit-text" x="350" y="122" text-anchor="middle" font-size="12" fill="#6b7fa3" font-family="Nunito">Sıvı seç →</text>
+      <ellipse cx="590" cy="38" rx="22" ry="22" id="liq-bulb" class="bulb-glow bulb-off"/>
+      <text x="590" y="43" text-anchor="middle" font-size="16" id="liq-bulb-emoji">💡</text>
+      <text x="590" y="72" text-anchor="middle" font-size="9" fill="#6b7fa3" font-family="Nunito">Ampul</text>
+    </svg>
+    <div id="liq-result" class="result-box result-empty" style="max-width:680px;margin:10px auto 0;">Bir sıvı seç...</div>
+  </div>
+  <div class="section-title">🧴 Sıvılar — Dokun!</div>
+  <div class="liquid-grid" id="liquid-grid"></div>
+  <div style="text-align:center;margin-top:18px;">
+    <button class="btn btn-red" onclick="resetLiquid()">🗑️ Sıfırla</button>
+  </div>
+</div>
+
+<!-- BİLGİ SAYFASI -->
+<div id="page-bilgi" class="page">
+  <div class="hero">
+    <h1>📚 Bilgi Bankası</h1>
+    <p>İletken ve yalıtkan maddeler hakkında her şey</p>
+  </div>
+  <div class="info-grid">
+    <div class="info-card">
+      <h3>⚡ İletken Nedir?</h3>
+      <p>Elektrik akımının serbestçe geçmesine izin veren maddelerdir. İçlerinde serbest hareket eden elektron veya iyon bulunur.</p>
+      <ul><li>Bakır tel ✅</li><li>Alüminyum folyo ✅</li><li>Demir çivi ✅</li><li>Grafit (kalem ucu) ✅</li><li>Altın, gümüş ✅</li></ul>
+    </div>
+    <div class="info-card">
+      <h3>🚫 Yalıtkan Nedir?</h3>
+      <p>Elektrik akımının geçişini engelleyen maddelerdir. Serbest elektron içermezler.</p>
+      <ul><li>Plastik ❌</li><li>Tahta ❌</li><li>Cam ❌</li><li>Lastik ❌</li><li>Kuru hava ❌</li></ul>
+    </div>
+    <div class="info-card">
+      <h3>💧 Sıvılarda İletkenlik</h3>
+      <p>Sıvıların iletkenliği içerdikleri iyon miktarına bağlıdır. Asitli ve tuzlu sıvılar iletkendir.</p>
+      <ul><li>Tuzlu su → İletken ✅</li><li>Limon suyu → Zayıf ✅</li><li>Saf su → Yalıtkan ❌</li><li>Yağ → Yalıtkan ❌</li></ul>
+    </div>
+    <div class="info-card">
+      <h3>🔋 Devre Elemanları</h3>
+      <p>Basit bir elektrik devresinde şu elemanlar bulunur:</p>
+      <ul><li>Pil (enerji kaynağı)</li><li>İletken tel</li><li>Ampul (alıcı)</li><li>Test uçları</li><li>Anahtar (opsiyonel)</li></ul>
+    </div>
+    <div class="info-card">
+      <h3>🌡️ Yarı İletkenler</h3>
+      <p>Ne tam iletken ne de tam yalıtkan olan maddelerdir. Modern elektroniğin temelidir.</p>
+      <ul><li>Silisyum (Si)</li><li>Germanyum (Ge)</li><li>Transistörler</li><li>CPU çipleri</li></ul>
+    </div>
+    <div class="info-card">
+      <h3>⚠️ Güvenlik Kuralları</h3>
+      <p>Elektrikle çalışırken dikkatli olunmalıdır!</p>
+      <ul><li>Islak elle dokunma ❗</li><li>Düşük voltaj kullan</li><li>Büyüklerle çalış</li><li>Metal objelere dikkat</li></ul>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ SAYFASI -->
+<div id="page-quiz" class="page">
+  <div class="hero">
+    <h1>🧠 Bilgi Testi</h1>
+    <p>Öğrendiklerini test et! Doğru cevabı seç.</p>
+  </div>
+  <div class="quiz-score-bar">
+    <div class="quiz-score-chip">✅ Doğru: <span id="q-right" style="color:var(--green);font-family:Orbitron,monospace;">0</span></div>
+    <div class="quiz-score-chip">❌ Yanlış: <span id="q-wrong" style="color:var(--red);font-family:Orbitron,monospace;">0</span></div>
+    <div class="quiz-score-chip">🏆 Seri: <span id="q-streak" style="color:var(--yellow);font-family:Orbitron,monospace;">0</span></div>
+    <div class="quiz-score-chip">📊 Toplam: <span id="q-total" style="color:var(--accent);font-family:Orbitron,monospace;">0</span></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="quiz-progress"></div></div>
+  <div class="quiz-wrap">
+    <div id="quiz-container"></div>
+    <div style="text-align:center;margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn" onclick="nextQuestion()" id="next-btn" style="display:none;">➡️ Sonraki Soru</button>
+      <button class="btn btn-purple" onclick="resetQuiz()">🔄 Yeniden Başla</button>
+    </div>
+  </div>
+</div>
+
+<!-- KARŞILAŞTIRMA TABLOSU -->
+<div id="page-tablo" class="page">
+  <div class="hero">
+    <h1>📊 Karşılaştırma Tablosu</h1>
+    <p>Tüm maddelerin iletkenlik durumu</p>
+  </div>
+  <div style="max-width:700px;margin:0 auto;overflow-x:auto;">
+    <table class="compare-table">
+      <thead>
+        <tr><th>Madde</th><th>Tür</th><th>Durum</th><th>Açıklama</th></tr>
+      </thead>
+      <tbody id="compare-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- AYARLAR SAYFASI -->
+<div id="page-ayarlar" class="page">
+  <div class="hero">
+    <h1>⚙️ Ayarlar</h1>
+    <p>Uygulama tercihlerini buradan yönet</p>
+  </div>
+  <div class="settings-panel">
+    <div class="setting-row">
+      <div><div class="setting-label">🎵 Arka Plan Müziği</div><div class="setting-sub">Dinlendirici melodi aç/kapat</div></div>
+      <button class="toggle on" id="toggle-music" onclick="toggleMusic()"></button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🔊 Ses Efektleri</div><div class="setting-sub">Test sonuç sesleri</div></div>
+      <button class="toggle on" id="toggle-sfx" onclick="toggleSfx()"></button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🌟 Parçacık Efektleri</div><div class="setting-sub">Arka planda yıldızlar</div></div>
+      <button class="toggle on" id="toggle-particles" onclick="toggleParticles()"></button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">🔈 Ses Seviyesi</div><div class="setting-sub">Müzik ses seviyesi</div></div>
+      <input type="range" class="volume-slider" id="vol-slider" min="0" max="100" value="40" oninput="setVolume(this.value)">
+    </div>
+    <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:10px;">
+      <div class="setting-label">📊 İstatistikler</div>
+      <div style="font-size:0.83rem;color:var(--muted);">
+        Devre testi: <b id="stat-solid" style="color:var(--accent);">0</b> |
+        Sıvı testi: <b id="stat-liq" style="color:var(--purple);">0</b> |
+        Quiz doğru: <b id="stat-quiz" style="color:var(--green);">0</b>
+      </div>
+      <button class="btn btn-red" onclick="resetAllStats()">🗑️ Tümünü Sıfırla</button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">ℹ️ Proje Hakkında</div><div class="setting-sub">6. Sınıf Fen Bilimleri Projesi<br>İletken & Yalıtkan Maddeler</div></div>
+      <span style="font-size:1.4rem;">⚡</span>
+    </div>
+  </div>
+</div>
+
+<!-- MÜZİK BAR -->
+<div id="music-bar">
+  <span>🎵</span>
+  <div class="song-info">
+    <div class="song-title" id="song-title">Lofi Bilim Dalgaları</div>
+    <div class="song-sub">Dinlendirici · Arka Plan</div>
+  </div>
+  <button class="music-btn" onclick="prevSong()">⏮</button>
+  <button class="music-btn" id="play-btn" onclick="playPause()">⏸</button>
+  <button class="music-btn" onclick="nextSong()">⏭</button>
+  <div class="music-progress"><div class="music-fill" id="music-fill"></div></div>
+  <span style="font-size:0.75rem;color:var(--muted);white-space:nowrap;" id="music-time">0:00</span>
+</div>
+
+<div class="footer-credit">✦ Akif tarafından tasarlanmıştır ✦</div>
+
+<script>
+// ============ VERİLER ============
+const solidItems = [
+  {name:"Bakır Tel",      emoji:"🔶", conductor:true,  desc:"Metal → serbest elektron → iletken"},
+  {name:"Alüm. Folyo",   emoji:"🥈", conductor:true,  desc:"Metal → iletken"},
+  {name:"Demir Çivi",    emoji:"📌", conductor:true,  desc:"Metal → iletken"},
+  {name:"Kalem Ucu",     emoji:"✏️", conductor:true,  desc:"Grafit → iletken"},
+  {name:"Madeni Para",   emoji:"🪙", conductor:true,  desc:"Metal alaşımı → iletken"},
+  {name:"Altın Yüzük",   emoji:"💍", conductor:true,  desc:"Değerli metal → iletken"},
+  {name:"Plastik Kalem", emoji:"🖊️", conductor:false, desc:"Plastik → yalıtkan"},
+  {name:"Tahta Cetvel",  emoji:"📏", conductor:false, desc:"Tahta → yalıtkan"},
+  {name:"Cam Bardak",    emoji:"🥛", conductor:false, desc:"Cam → yalıtkan"},
+  {name:"Lastik Silgi",  emoji:"🧹", conductor:false, desc:"Lastik → yalıtkan"},
+  {name:"Kağıt",         emoji:"📄", conductor:false, desc:"Selüloz → yalıtkan"},
+  {name:"İpek Kumaş",    emoji:"🎀", conductor:false, desc:"Kumaş → yalıtkan"},
+];
+
+const liquidItems = [
+  {name:"Tuzlu Su",      emoji:"🧂", conductor:true,  ph:"Na⁺ Cl⁻ iyonları → çok iletken"},
+  {name:"Limon Suyu",    emoji:"🍋", conductor:true,  ph:"H⁺ iyonları (asit) → iletken"},
+  {name:"Kolonya",       emoji:"🧴", conductor:true,  ph:"Alkol bazlı → iletken"},
+  {name:"Sirke",         emoji:"🫙", conductor:true,  ph:"Asetik asit → iletken"},
+  {name:"Portakal Suyu", emoji:"🍊", conductor:true,  ph:"Asidik → iletken"},
+  {name:"Çay",           emoji:"🍵", conductor:true,  ph:"Mineral içerir → iletken"},
+  {name:"Deniz Suyu",    emoji:"🌊", conductor:true,  ph:"Tuz dolu → çok iletken"},
+  {name:"Süt",           emoji:"🥛", conductor:true,  ph:"Mineral → zayıf iletken"},
+  {name:"Saf Su",        emoji:"💧", conductor:false, ph:"İyon yok → yalıtkan"},
+  {name:"Zeytinyağı",    emoji:"🫒", conductor:false, ph:"Yağ → yalıtkan"},
+  {name:"Benzin",        emoji:"⛽", conductor:false, ph:"Hidrokarbon → yalıtkan"},
+  {name:"Bal",           emoji:"🍯", conductor:false, ph:"Şeker → yalıtkan"},
+];
+
+const quizData = [
+  {q:"Bakır tel hangi türdendir?",           opts:["İletken","Yalıtkan","Yarı iletken","Belirsiz"],  ans:0, exp:"Bakır metali serbest elektron içerdiğinden mükemmel bir iletkendir."},
+  {q:"Plastik elektriği iletir mi?",          opts:["Evet, çok iyi","Hayır, yalıtkandır","Sadece ısıtınca","Her zaman"], ans:1, exp:"Plastik bir polimer olduğundan serbest elektron içermez; yalıtkandır."},
+  {q:"Tuzlu su hangi grupta yer alır?",       opts:["Yalıtkan sıvı","İletken sıvı","Katı madde","Gaz"],  ans:1, exp:"Tuz iyonlara (Na⁺ ve Cl⁻) ayrıştığı için tuzlu su elektriği çok iyi iletir."},
+  {q:"Grafit (kalem ucu) elektriği iletir mi?",opts:["Hayır","Evet, iletkedir","Sadece soğukta","Belirsiz"], ans:1, exp:"Grafit katmanları arasında serbest hareket eden elektronlar olduğundan iletkendir."},
+  {q:"Saf su iletken midir?",                 opts:["Evet, çok iyi","Hayır, yalıtkandır","Sadece soğukta","Biraz"], ans:1, exp:"Saf suda iyon yoktur; bu yüzden yalıtkandır. İyon eklenince iletken olur."},
+  {q:"Hangisi yalıtkandır?",                  opts:["Altın","Gümüş","Cam","Bakır"],  ans:2, exp:"Cam amorf bir yapıya sahiptir ve serbest elektron içermez; bu yüzden yalıtkandır."},
+  {q:"Limon suyu neden elektriği iletir?",    opts:["Şeker içerdiği için","Asit iyonları nedeniyle","Renkli olduğu için","İletmez"], ans:1, exp:"Limonik asit H⁺ iyonları oluşturur ve bu iyonlar elektrik taşır."},
+  {q:"Hangisi en iyi iletkeni tanımlar?",     opts:["İçinde iyon yok","Serbest elektron çok","Katı ve sert","Şeffaf"],  ans:1, exp:"İletkenlik, serbest elektron veya iyon sayısıyla doğru orantılıdır."},
+  {q:"Zeytinyağı elektriği iletir mi?",       opts:["Evet","Hayır","Kısmen","Isıtılınca"], ans:1, exp:"Yağlar hidrokarbon zincirlerinden oluşur; iyon veya serbest elektron içermez."},
+  {q:"Günlük hayatta yalıtkan ne işe yarar?", opts:["Elektriği hızlandırır","Elektriği durdurur/korur","Enerji üretir","Işık verir"], ans:1, exp:"Kablo kaplamaları, plastik el aleti gövdeleri gibi yalıtkanlar bizi elektrik çarpmalarından korur."},
+];
+
+// ============ DURUM ============
+let scores = {correct:0, wrong:0, total:0};
+let liqScores = {correct:0, wrong:0};
+let quizState = {right:0, wrong:0, total:0, streak:0, maxStreak:0, answered:false, current:null, usedIdx:[]};
+let musicOn=true, sfxOn=true, particlesOn=true;
+let musicProgressVal=0, songIndex=0, songPlaying=true;
+let gainNode=null, masterGain=0.04;
+const songs = ["Lofi Bilim Dalgaları","Sessiz Keşif","Uzay Ritmi","Doğa Sesleri"];
+
+// ============ PARÇACIKLAR ============
+const canvas=document.getElementById('particles');
+const ctx2=canvas.getContext('2d');
+let stars=[];
+function initStars(){
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight; stars=[];
+  for(let i=0;i<100;i++) stars.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*1.6+0.3,op:Math.random(),spd:Math.random()*0.015+0.005,dir:Math.random()>0.5?1:-1});
+}
+function drawStars(){
+  ctx2.clearRect(0,0,canvas.width,canvas.height);
+  if(particlesOn) stars.forEach(s=>{s.op+=s.spd*s.dir;if(s.op>=1||s.op<=0)s.dir*=-1;ctx2.beginPath();ctx2.arc(s.x,s.y,s.r,0,Math.PI*2);ctx2.fillStyle=`rgba(180,210,255,${Math.max(0,Math.min(1,s.op))})`;ctx2.fill();});
+  requestAnimationFrame(drawStars);
+}
+window.addEventListener('resize',initStars);
+initStars(); drawStars();
+
+// ============ MALZEME GRİDİ ============
+function buildItemsGrid(){
+  const grid=document.getElementById('items-grid'); grid.innerHTML='';
+  solidItems.forEach((item,i)=>{
+    const card=document.createElement('div');
+    card.className='item-card'; card.id='scard-'+i;
+    card.innerHTML=`<span class="item-emoji">${item.emoji}</span><div class="item-name">${item.name}</div>`;
+    card.addEventListener('click',()=>selectSolid(i,card));
+    // touch drag
+    let tClone=null;
+    card.addEventListener('touchstart',e=>{
+      tClone=card.cloneNode(true);
+      Object.assign(tClone.style,{position:'fixed',zIndex:'9999',opacity:'0.88',pointerEvents:'none',width:card.offsetWidth+'px',borderRadius:'14px',background:'#1a2235',border:'2px solid #00e5ff',boxShadow:'0 0 28px rgba(0,229,255,0.6)',padding:'12px 6px',textAlign:'center',transition:'none'});
+      document.body.appendChild(tClone);
+      const t=e.touches[0];
+      tClone.style.left=(t.clientX-card.offsetWidth/2)+'px';
+      tClone.style.top=(t.clientY-card.offsetHeight/2)+'px';
+    },{passive:true});
+    card.addEventListener('touchmove',e=>{
+      e.preventDefault();
+      if(!tClone)return;
+      const t=e.touches[0];
+      tClone.style.left=(t.clientX-tClone.offsetWidth/2)+'px';
+      tClone.style.top=(t.clientY-tClone.offsetHeight/2)+'px';
+      const dz=document.getElementById('drop-zone-solid');
+      const r=dz.getBoundingClientRect();
+      dz.classList.toggle('drag-over',t.clientX>r.left&&t.clientX<r.right&&t.clientY>r.top&&t.clientY<r.bottom);
+    },{passive:false});
+    card.addEventListener('touchend',e=>{
+      if(tClone){tClone.remove();tClone=null;}
+      const dz=document.getElementById('drop-zone-solid'); dz.classList.remove('drag-over');
+      const t=e.changedTouches[0];
+      const r=dz.getBoundingClientRect();
+      if(t.clientX>r.left&&t.clientX<r.right&&t.clientY>r.top&&t.clientY<r.bottom) selectSolid(i,card);
+    });
+    // mouse drag
+    card.draggable=true;
+    card.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('idx',i);card.classList.add('dragging');});
+    card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+    grid.appendChild(card);
+  });
+  // drop zone mouse
+  const dz=document.getElementById('drop-zone-solid');
+  dz.addEventListener('dragover',e=>e.preventDefault());
+  dz.addEventListener('drop',e=>{e.preventDefault();const i=parseInt(e.dataTransfer.getData('idx'));selectSolid(i,document.getElementById('scard-'+i));});
+}
+
+function selectSolid(i, card){
+  document.querySelectorAll('.item-card').forEach(c=>c.classList.remove('selected'));
+  card.classList.add('selected');
+  const item=solidItems[i];
+  document.getElementById('dropped-solid-emoji').style.display='block';
+  document.getElementById('dropped-solid-emoji').textContent=item.emoji;
+  document.getElementById('dropped-solid-name').style.display='block';
+  document.getElementById('dropped-solid-name').textContent=item.name;
+  document.getElementById('drop-hint-solid').style.display='none';
+  document.getElementById('drop-zone-solid').classList.add('has-item');
+  // devre animasyonu
+  const isConductor=item.conductor;
+  ['wire1','wire2','wire3'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=isConductor?'wire-on':'wire-off';
+    el.setAttribute('stroke',isConductor?'#00e5ff':'#2a3a55');
+  });
+  document.getElementById('bulb-glass').className='bulb-glow '+(isConductor?'bulb-on':'bulb-off');
+  const res=document.getElementById('circuit-result');
+  document.getElementById('circuit-item-text').textContent=item.emoji+' '+item.name;
+  if(isConductor){
+    res.className='result-box result-conductor';
+    res.innerHTML='✅ <b>'+item.name+'</b> — İLETKEN! Ampul yandı 🔆<br><small style="font-weight:400;font-size:0.8rem;">'+item.desc+'</small>';
+    scores.correct++;
+  } else {
+    res.className='result-box result-insulator';
+    res.innerHTML='❌ <b>'+item.name+'</b> — YALITKAN! Ampul sönük 🌑<br><small style="font-weight:400;font-size:0.8rem;">'+item.desc+'</small>';
+    scores.wrong++;
+  }
+  scores.total++;
+  updateScores(); playSfx(isConductor);
+}
+
+function resetTest(){
+  document.querySelectorAll('.item-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('dropped-solid-emoji').style.display='none';
+  document.getElementById('dropped-solid-name').style.display='none';
+  document.getElementById('drop-hint-solid').style.display='inline';
+  document.getElementById('drop-zone-solid').classList.remove('has-item');
+  ['wire1','wire2','wire3'].forEach(id=>{const e=document.getElementById(id);e.className='wire-off';e.setAttribute('stroke','#2a3a55');});
+  document.getElementById('bulb-glass').className='bulb-glow bulb-off';
+  document.getElementById('circuit-result').className='result-box result-empty';
+  document.getElementById('circuit-result').innerHTML='Bir malzeme seç...';
+  document.getElementById('circuit-item-text').textContent='Malzeme seç →';
+}
+
+function updateScores(){
+  document.getElementById('score-correct').textContent=scores.correct;
+  document.getElementById('score-wrong').textContent=scores.wrong;
+  document.getElementById('score-total').textContent=scores.total;
+  document.getElementById('stat-solid').textContent=scores.total;
+  document.getElementById('stat-liq').textContent=liqScores.correct+liqScores.wrong;
+  document.getElementById('stat-quiz').textContent=quizState.right;
+}
+
+// ============ SIVILAR ============
+function buildLiquidGrid(){
+  const grid=document.getElementById('liquid-grid'); grid.innerHTML='';
+  liquidItems.forEach((liq,i)=>{
+    const card=document.createElement('div');
+    card.className='liquid-card';
+    card.innerHTML=`<span class="liquid-emoji">${liq.emoji}</span><div class="liquid-name">${liq.name}</div><div class="liquid-ph">${liq.ph.split('→')[0]}</div>`;
+    card.addEventListener('click',()=>testLiquid(i,card));
+    grid.appendChild(card);
+  });
+}
+
+function testLiquid(i,card){
+  document.querySelectorAll('.liquid-card').forEach(c=>c.classList.remove('selected'));
+  card.classList.add('selected');
+  const liq=liquidItems[i];
+  ['liq-wire1','liq-wire2','liq-wire3'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=liq.conductor?'wire-on':'wire-off';
+    el.setAttribute('stroke',liq.conductor?'#00e5ff':'#2a3a55');
+  });
+  document.getElementById('liq-bulb').className='bulb-glow '+(liq.conductor?'bulb-on':'bulb-off');
+  document.getElementById('liq-circuit-text').textContent=liq.emoji+' '+liq.name;
+  const res=document.getElementById('liq-result');
+  if(liq.conductor){
+    res.className='result-box result-conductor';
+    res.innerHTML='✅ <b>'+liq.name+'</b> — İLETKEN! 🔆<br><small style="font-weight:400;font-size:0.78rem;">'+liq.ph+'</small>';
+    liqScores.correct++;
+  } else {
+    res.className='result-box result-insulator';
+    res.innerHTML='❌ <b>'+liq.name+'</b> — YALITKAN! 🌑<br><small style="font-weight:400;font-size:0.78rem;">'+liq.ph+'</small>';
+    liqScores.wrong++;
+  }
+  document.getElementById('liq-correct').textContent=liqScores.correct;
+  document.getElementById('liq-wrong').textContent=liqScores.wrong;
+  updateScores(); playSfx(liq.conductor);
+}
+
+function resetLiquid(){
+  document.querySelectorAll('.liquid-card').forEach(c=>c.classList.remove('selected'));
+  ['liq-wire1','liq-wire2','liq-wire3'].forEach(id=>{const e=document.getElementById(id);e.className='wire-off';e.setAttribute('stroke','#2a3a55');});
+  document.getElementById('liq-bulb').className='bulb-glow bulb-off';
+  document.getElementById('liq-result').className='result-box result-empty';
+  document.getElementById('liq-result').innerHTML='Bir sıvı seç...';
+  document.getElementById('liq-circuit-text').textContent='Sıvı seç →';
+}
+
+// ============ QUIZ ============
+function getNextQuestion(){
+  if(quizState.usedIdx.length>=quizData.length) quizState.usedIdx=[];
+  let idx;
+  do { idx=Math.floor(Math.random()*quizData.length); } while(quizState.usedIdx.includes(idx));
+  quizState.usedIdx.push(idx);
+  return {q:quizData[idx], idx};
+}
+
+function renderQuiz(){
+  const {q}=getNextQuestion();
+  quizState.current=q; quizState.answered=false;
+  document.getElementById('next-btn').style.display='none';
+  const pct=Math.round((quizState.total/quizData.length)*100);
+  document.getElementById('quiz-progress').style.width=Math.min(pct,100)+'%';
+  document.getElementById('quiz-container').innerHTML=`
+    <div class="quiz-card">
+      <div class="quiz-header">
+        <span class="quiz-num">Soru ${quizState.total+1}</span>
+        <span class="quiz-streak">${quizState.streak>1?'🔥 '+quizState.streak+' seri!':''}</span>
+      </div>
+      <div class="quiz-q">❓ ${q.q}</div>
+      <div class="quiz-options">
+        ${q.opts.map((o,i)=>`<button class="quiz-opt" id="qopt-${i}" onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}) ${o}</button>`).join('')}
+      </div>
+      <div class="quiz-explanation" id="quiz-exp">${q.exp}</div>
+    </div>`;
+}
+
+function answerQuiz(chosen){
+  if(quizState.answered) return;
+  quizState.answered=true; quizState.total++;
+  const q=quizState.current;
+  q.opts.forEach((_,i)=>{
+    const btn=document.getElementById('qopt-'+i);
+    btn.classList.add('disabled');
+    if(i===q.ans) btn.classList.add('correct');
+    else if(i===chosen) btn.classList.add('wrong');
+  });
+  document.getElementById('quiz-exp').classList.add('show');
+  if(chosen===q.ans){
+    quizState.right++; quizState.streak++;
+    if(quizState.streak>quizState.maxStreak) quizState.maxStreak=quizState.streak;
+    if(quizState.streak===3) showBadge('🔥 3 Seri! Harika!');
+    if(quizState.streak===5) showBadge('🏆 5 Seri! Muhteşem!');
+    playSfx(true);
+  } else {
+    quizState.wrong++; quizState.streak=0;
+    playSfx(false);
+  }
+  document.getElementById('q-right').textContent=quizState.right;
+  document.getElementById('q-wrong').textContent=quizState.wrong;
+  document.getElementById('q-streak').textContent=quizState.streak;
+  document.getElementById('q-total').textContent=quizState.total;
+  document.getElementById('next-btn').style.display='inline-block';
+  updateScores();
+}
+
+function nextQuestion(){ renderQuiz(); }
+function resetQuiz(){
+  quizState={right:0,wrong:0,total:0,streak:0,maxStreak:0,answered:false,current:null,usedIdx:[]};
+  document.getElementById('q-right').textContent=0;
+  document.getElementById('q-wrong').textContent=0;
+  document.getElementById('q-streak').textContent=0;
+  document.getElementById('q-total').textContent=0;
+  document.getElementById('quiz-progress').style.width='0%';
+  renderQuiz();
+}
+
+// ============ KARŞILAŞTIRMA TABLOSU ============
+function buildTable(){
+  const tbody=document.getElementById('compare-tbody');
+  tbody.innerHTML='';
+  solidItems.forEach(item=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${item.emoji} ${item.name}</td><td>Katı</td><td class="${item.conductor?'tag-i':'tag-y'}">${item.conductor?'✅ İletken':'❌ Yalıtkan'}</td><td style="font-size:0.78rem;color:var(--muted);">${item.desc}</td>`;
+    tbody.appendChild(tr);
+  });
+  liquidItems.forEach(liq=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${liq.emoji} ${liq.name}</td><td>Sıvı</td><td class="${liq.conductor?'tag-i':'tag-y'}">${liq.conductor?'✅ İletken':'❌ Yalıtkan'}</td><td style="font-size:0.78rem;color:var(--muted);">${liq.ph.split('→')[0]}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ============ ROZET ============
+function showBadge(msg){
+  const el=document.createElement('div');
+  el.className='badge-popup'; el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),2600);
+}
+
+// ============ SAYFA GEÇİŞİ ============
+function goPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+// ============ MÜZİK ============
+let audioCtx=null, musicInterval=null, noteIdx=0;
+const lofi=[261.6,293.6,329.6,349.2,392,440,493.8,523.2,392,329.6];
+
+function getACtx(){
+  if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+function playNote(){
+  if(!musicOn) return;
+  const ac=getACtx();
+  const osc=ac.createOscillator();
+  const gain=ac.createGain();
+  osc.connect(gain); gain.connect(ac.destination);
+  osc.type='sine';
+  osc.frequency.setValueAtTime(lofi[noteIdx%lofi.length],ac.currentTime);
+  gain.gain.setValueAtTime(masterGain,ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+1.4);
+  osc.start(ac.currentTime); osc.stop(ac.currentTime+1.4);
+  noteIdx++;
+}
+function startMusic(){
+  if(musicInterval) clearInterval(musicInterval);
+  musicInterval=setInterval(()=>{
+    if(!musicOn) return;
+    playNote();
+    musicProgressVal=(musicProgressVal+1.4)%100;
+    document.getElementById('music-fill').style.width=musicProgressVal+'%';
+    const sec=Math.floor(musicProgressVal*0.6);
+    document.getElementById('music-time').textContent=Math.floor(sec/60)+':'+(sec%60<10?'0':'')+(sec%60);
+  },950);
+}
+function playPause(){
+  songPlaying=!songPlaying; musicOn=songPlaying;
+  document.getElementById('play-btn').textContent=songPlaying?'⏸':'▶️';
+  document.getElementById('toggle-music').classList.toggle('on',songPlaying);
+  if(songPlaying) getACtx().resume(); else getACtx().suspend();
+}
+function nextSong(){songIndex=(songIndex+1)%songs.length;document.getElementById('song-title').textContent=songs[songIndex];musicProgressVal=0;}
+function prevSong(){songIndex=(songIndex-1+songs.length)%songs.length;document.getElementById('song-title').textContent=songs[songIndex];musicProgressVal=0;}
+function toggleMusic(){musicOn=!musicOn;songPlaying=musicOn;document.getElementById('toggle-music').classList.toggle('on',musicOn);document.getElementById('play-btn').textContent=musicOn?'⏸':'▶️';if(musicOn)getACtx().resume();else getACtx().suspend();}
+function toggleSfx(){sfxOn=!sfxOn;document.getElementById('toggle-sfx').classList.toggle('on',sfxOn);}
+function toggleParticles(){particlesOn=!particlesOn;document.getElementById('toggle-particles').classList.toggle('on',particlesOn);}
+function setVolume(v){masterGain=v/2500;}
+
+function playSfx(ok){
+  if(!sfxOn) return;
+  const ac=getACtx();
+  const osc=ac.createOscillator();
+  const g=ac.createGain();
+  osc.connect(g); g.connect(ac.destination);
+  osc.type=ok?'triangle':'sawtooth';
+  osc.frequency.setValueAtTime(ok?880:180,ac.currentTime);
+  if(ok){osc.frequency.setValueAtTime(880,ac.currentTime);osc.frequency.setValueAtTime(1100,ac.currentTime+0.15);}
+  g.gain.setValueAtTime(0.12,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.45);
+  osc.start(ac.currentTime); osc.stop(ac.currentTime+0.45);
+}
+
+function resetAllStats(){
+  scores={correct:0,wrong:0,total:0};
+  liqScores={correct:0,wrong:0};
+  quizState.right=0; quizState.wrong=0; quizState.total=0; quizState.streak=0;
+  updateScores();
+  document.getElementById('liq-correct').textContent=0;
+  document.getElementById('liq-wrong').textContent=0;
+  document.getElementById('q-right').textContent=0;
+  document.getElementById('q-wrong').textContent=0;
+  document.getElementById('q-streak').textContent=0;
+  document.getElementById('q-total').textContent=0;
+}
+
+// ============ BAŞLAT ============
+buildItemsGrid();
+buildLiquidGrid();
+buildTable();
+renderQuiz();
+startMusic();
+document.body.addEventListener('click',()=>{const a=getACtx();if(a.state==='suspended')a.resume();},{once:true});
+</script>
+</body>
+</html>
